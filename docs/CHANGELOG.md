@@ -2,7 +2,7 @@
 
 Generated from merged PR titles preserved in squash commits.
 
-## Unreleased
+## v0.1.4
 
 ### Fixes
 - **metadata:** validate only the subject on main pushes ([#12](https://github.com/CafofoLabs/nebula/pull/12))
