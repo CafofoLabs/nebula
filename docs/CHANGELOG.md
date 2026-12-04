@@ -2,7 +2,7 @@
 
 Generated from merged PR titles preserved in squash commits.
 
-## Unreleased
+## v0.1.5
 
 ### Fixes
 - **security:** pin gitleaks digests and scan all outgoing refs ([#15](https://github.com/CafofoLabs/nebula/pull/15))
