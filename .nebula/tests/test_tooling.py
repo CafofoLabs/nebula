@@ -1,5 +1,7 @@
+import hashlib
 import shutil
 import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -360,3 +362,44 @@ def test_changelog_refresh_after_release_preserves_main_and_retries(tmp_path, mo
     subprocess.run(["git", "switch", "main"], check=True, capture_output=True)
     assert cli.prepare_pr("changelog") == 1
     assert cli.git("rev-parse", "HEAD") == first
+
+
+def test_outgoing_scan_covers_refs_other_than_head(tmp_path, monkeypatch):
+    repo = repository(tmp_path / "refs")
+    shutil.copy2(Path.cwd() / ".gitleaks.toml", repo / ".gitleaks.toml")
+    commit(repo, "chore(test): initialize fixture")
+    monkeypatch.chdir(repo)
+    cli.git("switch", "-c", "feature/leaky")
+    (repo / "fixture.txt").write_text("NEBULA_" + "TEST_SECRET_" + "A" * 24)
+    commit(repo, "feat(test): add synthetic fixture")
+    cli.git("switch", "-c", "feature/clean", "HEAD~1")
+    with pytest.raises(subprocess.CalledProcessError):
+        cli.secrets("outgoing")
+
+
+def test_gitleaks_rejects_release_that_vouches_for_itself(tmp_path, monkeypatch):
+    # A replaced release ships a matching checksum manifest; only the pinned digest catches it.
+    fake = tmp_path / "gitleaks"
+    fake.write_text(f"#!/bin/sh\necho {cli.GITLEAKS_VERSION}\n")
+    fake.chmod(0o755)
+    real_run = cli.run
+
+    def download(*args, **kwargs):
+        if args[0] != "curl":
+            return real_run(*args, **kwargs)
+        target, url = Path(args[-2]), args[-1]
+        if url.endswith(".tar.gz"):
+            with tarfile.open(target, "w:gz") as archive:
+                archive.add(fake, "gitleaks")
+        else:
+            archive = next(target.parent.glob("*.tar.gz"))
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            target.write_text(f"{digest}  {archive.name}\n")
+        return ""
+
+    monkeypatch.setattr(cli, "TOOLS", tmp_path / "tools")
+    monkeypatch.setattr(cli.shutil, "which", lambda name: None)
+    monkeypatch.setattr(cli, "run", download)
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        cli.gitleaks()
+    assert not (tmp_path / "tools/bin/gitleaks").exists()

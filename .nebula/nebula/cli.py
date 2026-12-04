@@ -17,6 +17,13 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[1]
 GITLEAKS_VERSION = "8.30.1"
+# Pinned here so a replaced upstream release cannot vouch for itself. Update with the version.
+GITLEAKS_SHA256 = {
+    "darwin_arm64": "b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5",
+    "darwin_x64": "dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709",
+    "linux_arm64": "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080",
+    "linux_x64": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+}
 CHECKS = ["nebula/checks"]
 TITLE = re.compile(
     r"^(feat|fix|chore|docs|refactor|test|build|ci|perf|style|revert)(\([\w./-]+\))?!?: \S.+$"
@@ -84,23 +91,23 @@ def gitleaks():
     base = f"https://github.com/gitleaks/gitleaks/releases/download/v{GITLEAKS_VERSION}"
     with tempfile.TemporaryDirectory(prefix="nebula-gitleaks-") as directory:
         folder = Path(directory)
-        for name in [asset, f"gitleaks_{GITLEAKS_VERSION}_checksums.txt"]:
-            run(
-                "curl",
-                "--proto",
-                "=https",
-                "--tlsv1.2",
-                "--fail",
-                "--location",
-                "--silent",
-                "--show-error",
-                "--output",
-                folder / name,
-                f"{base}/{name}",
-            )
-        entries = (folder / f"gitleaks_{GITLEAKS_VERSION}_checksums.txt").read_text().splitlines()
-        expected = next(line.split()[0] for line in entries if line.split()[-1] == asset)
-        if hashlib.sha256((folder / asset).read_bytes()).hexdigest() != expected:
+        run(
+            "curl",
+            "--proto",
+            "=https",
+            "--tlsv1.2",
+            "--fail",
+            "--location",
+            "--silent",
+            "--show-error",
+            "--output",
+            folder / asset,
+            f"{base}/{asset}",
+        )
+        if (
+            hashlib.sha256((folder / asset).read_bytes()).hexdigest()
+            != GITLEAKS_SHA256[f"{system}_{machine}"]
+        ):
             raise ValueError("Gitleaks checksum mismatch")
         local.parent.mkdir(parents=True, exist_ok=True)
         with tarfile.open(folder / asset) as archive:
@@ -120,8 +127,9 @@ def secrets(mode):
         run(scanner, "git", "--pre-commit", "--staged", *common)
     elif mode == "outgoing":
         validate_branch(git("branch", "--show-current"))
-        # Scan unpublished reachable commits, including secrets removed in later commits.
-        run(scanner, "git", "--log-opts=HEAD --not --remotes=origin", *common)
+        # Scan every unpublished commit, including secrets removed in later commits. Not just
+        # HEAD: pre-commit reports only one of the pushed refs, so cover all that could be pushed.
+        run(scanner, "git", "--log-opts=HEAD --branches --tags --not --remotes=origin", *common)
     else:
         run(scanner, "git", "--log-opts=--all", *common)
         # Scan only Git-visible files, never ignored local credentials or tool environments.
