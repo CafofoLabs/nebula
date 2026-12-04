@@ -3,13 +3,13 @@
 An updateable, language-independent repository template: security hooks, GitHub protections, CI, changelog, releases, and documentation.
 
 ```sh
-uvx copier copy --vcs-ref v0.1.6 gh:CafofoLabs/nebula my-project
+uvx copier copy --vcs-ref v0.2.0 gh:CafofoLabs/nebula my-project
 cd my-project
 make setup
 make check
 ```
 
-Existing consumers update with `make template-update REF=v0.1.6` on a clean checkout. Updates produce a branch for review and preserve project changes or report conflicts.
+Existing consumers update with `make template-update REF=v0.2.0` on a clean checkout. Updates produce a branch for review and preserve project changes or report conflicts.
 
 - [Development and module guide](docs/development.md)
 - [Release workflow](docs/releases.md)
