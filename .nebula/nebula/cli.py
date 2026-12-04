@@ -422,6 +422,16 @@ def commit_identity():
     return env
 
 
+def pin_readme(version):
+    # Only a template's README pins its own releases; a consumer's pins belong to the template.
+    readme = Path("README.md")
+    if not Path("copier.yml").exists() or not readme.exists():
+        return []
+    pinned = re.sub(r"(--vcs-ref |REF=)v\d+\.\d+\.\d+", rf"\g<1>{version}", readme.read_text())
+    readme.write_text(pinned)
+    return [str(readme)]
+
+
 def prepare_pr(kind, bump="auto"):
     clean_main()
     repo = config()["project"]["repository"]
@@ -470,7 +480,7 @@ def prepare_pr(kind, bump="auto"):
     files = [str(target)]
     if version:
         Path("VERSION").write_text(version.removeprefix("v") + "\n")
-        files += ["VERSION"]
+        files += ["VERSION", *pin_readme(version)]
     run("git", "add", *files)
     if git("diff", "--cached", "--name-only"):
         run("git", "-c", "commit.gpgsign=false", "commit", "-m", title, env=commit_identity())
