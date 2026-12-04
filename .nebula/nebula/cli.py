@@ -71,6 +71,12 @@ def validate_message(text, *, merge=False):
         raise ValueError("Co-author trailers are not allowed")
 
 
+def merging():
+    # Git's default merge subject is not Conventional; CI exempts merge commits the same way.
+    command = ["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"]
+    return subprocess.run(command, capture_output=True).returncode == 0
+
+
 def validate_branch(name, allow_main=False):
     if allow_main and name == "main":
         return
@@ -609,7 +615,7 @@ def main():
         elif args.command == "metadata":
             metadata()
         elif args.command == "message":
-            validate_message(Path(args.path).read_text())
+            validate_message(Path(args.path).read_text(), merge=merging())
         elif args.command == "secrets":
             secrets(args.mode)
         elif args.command == "repo":
