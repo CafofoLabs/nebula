@@ -2,6 +2,10 @@
 
 Generated from merged PR titles preserved in squash commits.
 
+## Unreleased
+
+### Features
+- **release:** pin template README versions during release ([#20](https://github.com/CafofoLabs/nebula/pull/20))
 ## v0.1.6
 
 ### Documentation
