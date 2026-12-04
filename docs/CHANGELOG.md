@@ -2,6 +2,10 @@
 
 Generated from merged PR titles preserved in squash commits.
 
+## Unreleased
+
+### Documentation
+- **readme:** point commands at v0.1.5 ([#17](https://github.com/CafofoLabs/nebula/pull/17))
 ## v0.1.5
 
 ### Fixes
