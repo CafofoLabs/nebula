@@ -4,9 +4,9 @@
 
 Run `make setup` after cloning. It installs the locked Python tooling and pre-commit, commit-msg, and pre-push hooks. The project Git identity comes from the non-secret `nebula.toml` configuration; setup refuses a conflicting existing local identity. Never use a corporate identity for personal projects.
 
-Setup checks the exact Gitleaks version. If needed, it installs the pinned official release into ignored `.nebula/bin`, validates the archive against the release checksum manifest, and repeats safely. Hooks can be bypassed locally; CI repeats the controls.
+Setup checks the exact Gitleaks version. If needed, it installs the pinned official release into ignored `.nebula/bin`, validates the archive against SHA-256 digests pinned in the tooling, and repeats safely. Hooks can be bypassed locally; CI repeats the controls.
 
-Staged scanning uses Gitleaks against the index. Pre-push scans every commit reachable from the outgoing branch that is not reachable from a known origin ref, so adding then removing a secret does not evade it. CI scans full reachable history with redacted output. Secret detection blocks the operation; repair history and rotate any exposed credential separately. No scanner proves that every possible secret is absent.
+Staged scanning uses Gitleaks against the index. Pre-push scans every commit reachable from HEAD, any local branch, or any tag that is not reachable from a known origin ref, so a secret on any of them blocks every push. Adding then removing a secret does not evade it. CI scans full reachable history with redacted output. Secret detection blocks the operation; repair history and rotate any exposed credential separately. No scanner proves that every possible secret is absent.
 
 Commit messages and PR titles use Conventional Commits. Branches use feature/, fix/, chore/, docs/, refactor/, test/, build/, ci/, perf/, or style/. Names containing codex and co-author trailers are rejected. The main branch is allowed only for CI and initial repository bootstrap; protected main prevents normal direct pushes.
 
