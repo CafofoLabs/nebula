@@ -430,3 +430,36 @@ def test_message_hook_accepts_a_real_merge_but_not_trailers(tmp_path):
     g("merge", "--abort")
     g("merge", "--no-edit", "feature/side")
     assert g("commit", "--allow-empty", "-m", "Merge by hand", check=False).returncode != 0
+
+
+@pytest.mark.parametrize("is_template", [True, False])
+def test_release_pins_readme_versions_only_in_a_template(tmp_path, monkeypatch, is_template):
+    repo = repository(tmp_path / "pins")
+    remote = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+    (repo / "nebula.toml").write_text(
+        '[project]\nrepository="Example/project"\n[git]\nauthor_name="Fixture"\nauthor_email="fixture@example.invalid"\n'
+    )
+    (repo / "docs").mkdir()
+    (repo / "docs/CHANGELOG.md").write_text("old\n")
+    readme = "copy --vcs-ref v0.1.0 x\nmake template-update REF=v0.0.9\nrequires tool v9.9.9\n"
+    (repo / "README.md").write_text(readme)
+    if is_template:
+        (repo / "copier.yml").write_text("project_name:\n  type: str\n")
+    commit(repo, "feat(repository): initialize")
+    monkeypatch.chdir(repo)
+    cli.git("remote", "add", "origin", str(remote))
+    cli.git("push", "-u", "origin", "main")
+    monkeypatch.setattr(cli, "cliff", lambda *args: "history")
+    monkeypatch.setattr(cli, "next_version", lambda bump: "v0.2.0")
+    monkeypatch.setattr(
+        cli,
+        "api",
+        lambda path, *args: (
+            [] if "state=open" in path else {"number": 1, "html_url": "https://example.invalid/pr"}
+        ),
+    )
+    assert cli.prepare_pr("release") == 1
+    expected = readme.replace("v0.1.0", "v0.2.0").replace("v0.0.9", "v0.2.0")
+    assert cli.git("show", "HEAD:README.md") + "\n" == (expected if is_template else readme)
+    assert not cli.git("status", "--porcelain")
