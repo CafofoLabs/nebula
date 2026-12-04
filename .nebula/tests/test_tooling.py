@@ -1,6 +1,7 @@
 import hashlib
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -403,3 +404,29 @@ def test_gitleaks_rejects_release_that_vouches_for_itself(tmp_path, monkeypatch)
     with pytest.raises(ValueError, match="checksum mismatch"):
         cli.gitleaks()
     assert not (tmp_path / "tools/bin/gitleaks").exists()
+
+
+def test_message_hook_accepts_a_real_merge_but_not_trailers(tmp_path):
+    repo = repository(tmp_path / "merge")
+    commit(repo, "chore(test): initialize fixture")
+
+    def g(*args, check=True):
+        return subprocess.run(["git", "-C", str(repo), *args], check=check, capture_output=True)
+
+    g("switch", "-c", "feature/side")
+    (repo / "side.txt").write_text("side")
+    commit(repo, "feat(test): add side")
+    g("switch", "-c", "feature/work", "HEAD~1")
+    (repo / "work.txt").write_text("work")
+    commit(repo, "feat(test): add work")
+    hook = repo / ".git/hooks/commit-msg"
+    tooling = Path(cli.__file__).resolve().parents[1]
+    hook.write_text(
+        f'#!/bin/sh\nPYTHONPATH="{tooling}" "{sys.executable}" -m nebula message "$1"\n'
+    )
+    hook.chmod(0o755)
+    trailer = "Merge side\n\nCo-authored-by: A <a@example.invalid>"
+    assert g("merge", "feature/side", "-m", trailer, check=False).returncode != 0
+    g("merge", "--abort")
+    g("merge", "--no-edit", "feature/side")
+    assert g("commit", "--allow-empty", "-m", "Merge by hand", check=False).returncode != 0
