@@ -2,6 +2,13 @@
 
 Generated from merged PR titles preserved in squash commits.
 
+## v0.1.6
+
+### Documentation
+- **readme:** point commands at v0.1.5 ([#17](https://github.com/CafofoLabs/nebula/pull/17))
+
+### Fixes
+- **hooks:** accept merge commit messages while merging ([#18](https://github.com/CafofoLabs/nebula/pull/18))
 ## v0.1.5
 
 ### Fixes
