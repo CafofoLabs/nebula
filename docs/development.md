@@ -8,7 +8,7 @@ Setup checks the exact Gitleaks version. If needed, it installs the pinned offic
 
 Staged scanning uses Gitleaks against the index. Pre-push scans every commit reachable from HEAD, any local branch, or any tag that is not reachable from a known origin ref, so a secret on any of them blocks every push. Adding then removing a secret does not evade it. CI scans full reachable history with redacted output. Secret detection blocks the operation; repair history and rotate any exposed credential separately. No scanner proves that every possible secret is absent.
 
-Commit messages and PR titles use Conventional Commits. Branches use feature/, fix/, chore/, docs/, refactor/, test/, build/, ci/, perf/, or style/. Names containing codex and co-author trailers are rejected. The main branch is allowed only for CI and initial repository bootstrap; protected main prevents normal direct pushes.
+Commit messages and PR titles use Conventional Commits; merge commits are exempt from the title format, but not from the trailer rule. Branches use feature/, fix/, chore/, docs/, refactor/, test/, build/, ci/, perf/, or style/. Names containing codex and co-author trailers are rejected. The main branch is allowed only for CI and initial repository bootstrap; protected main prevents normal direct pushes.
 
 ## Checks and extension
 
