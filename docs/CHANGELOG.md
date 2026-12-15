@@ -2,6 +2,10 @@
 
 Generated from merged PR titles preserved in squash commits.
 
+## Unreleased
+
+### Fixes
+- **release:** close the stale changelog PR after a release ([#22](https://github.com/CafofoLabs/nebula/pull/22))
 ## v0.2.0
 
 ### Features
