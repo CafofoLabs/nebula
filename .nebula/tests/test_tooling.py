@@ -463,3 +463,26 @@ def test_release_pins_readme_versions_only_in_a_template(tmp_path, monkeypatch, 
     expected = readme.replace("v0.1.0", "v0.2.0").replace("v0.0.9", "v0.2.0")
     assert cli.git("show", "HEAD:README.md") + "\n" == (expected if is_template else readme)
     assert not cli.git("status", "--porcelain")
+
+
+@pytest.mark.parametrize("stale", [[{"number": 9}], []])
+def test_release_closes_the_stale_changelog_pr_after_merging(monkeypatch, stale):
+    commands = []
+
+    def api(path, *args):
+        if "state=open" in path:
+            assert path.endswith("head=Example:chore/changelog")
+            return stale
+        if path.endswith("check-runs"):
+            return {"check_runs": [{"name": name} for name in cli.CHECKS]}
+        return {"head": {"sha": "abc"}}
+
+    monkeypatch.setattr(cli, "prepare_pr", lambda *args: 1)
+    monkeypatch.setattr(cli, "config", lambda: {"project": {"repository": "Example/project"}})
+    monkeypatch.setattr(cli, "api", api)
+    monkeypatch.setattr(cli, "run", lambda *args, **kwargs: commands.append(args))
+    cli.release("release", "auto")
+    closed = ("gh", "pr", "close", "9", "--repo", "Example/project", "--delete-branch")
+    assert (closed in commands) == bool(stale)
+    if stale:
+        assert commands.index(closed) > [c[:3] for c in commands].index(("gh", "pr", "merge"))

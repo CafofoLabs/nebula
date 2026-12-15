@@ -538,6 +538,9 @@ def release(action, bump):
     )
     run("git", "switch", "main")
     run("git", "pull", "--ff-only")
+    # The release rewrote the changelog, so an open changelog PR now only conflicts.
+    for stale in api(f"repos/{repo}/pulls?state=open&head={repo.split('/')[0]}:chore/changelog"):
+        run("gh", "pr", "close", str(stale["number"]), "--repo", repo, "--delete-branch")
     print("Release PR merged. Check the Publish workflow and Read the Docs build separately.")
 
 
